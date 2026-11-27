@@ -12,6 +12,10 @@ from openpyxl.utils import get_column_letter
 
 import traceback
 
+#Librerías para enviar correos
+import smtplib 
+from email.mime.text import MIMEText
+
 #Se obtiene la fecha de la publicación del ENSU mediante web scraping de una api de la página de INEGI
 url_inegi = "https://www.inegi.org.mx/app/api/saladeprensa/api/saladeprensa/ObtenerFechasTabla/v3"
 
@@ -44,7 +48,6 @@ r = requests.post(url_inegi, data=payload, headers=headers)
 
 datos = r.json() #Se obtiene la respuesta en formato JSON
 
-#Si no hay publicaciones hoy se le da 0 a ensu_fecha
 if len(datos) == 0:
     ensu_fecha = datetime.strptime("01/01/2026", "%d/%m/%Y").date()
     ensu_programa = 0
@@ -183,3 +186,25 @@ tabla.tableStyleInfo = estilo #Asignar el estilo a la tabla
 ws.add_table(tabla) #Agregar la tabla a la hoja "Compilado"
 
 wb.save("Compilado.xlsx") #Guardar el archivo Excel compilado con la tabla creada
+
+#Enviar un correo para llevarlo hacia el excel completo
+
+subject = "Github ENSU" #Titulo
+body = "Se ha publicado una nueva encuesta del ENSU y ha sido cargada en el excel Compilado.xlsx, " \
+        "favor de checarlo en el repositorio de github."  #Mensaje
+sender = "andressoriano2405@gmail.com" #El que lo envía
+recipients = "soriano.andres981@gmail.com" #El que recibe
+password = "edxvnehfgbhjiigp" #Contraseña para la app GMAIL
+
+def send_email(subject, body, sender, recipients, password):
+    msg = MIMEText(body)
+    msg['Subject'] = subject
+    msg['From'] = sender
+    msg['To'] = ', '.join(recipients)
+    with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+       smtp_server.login(sender, password)
+       smtp_server.sendmail(sender, recipients, msg.as_string())
+    print("Se envió un mensaje al correo para avisar que hoy hubo extracción de datos")
+
+send_email(subject, body, sender, recipients, password)
+
